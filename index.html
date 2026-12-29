@@ -593,7 +593,7 @@
               <tbody id="rekapBody"></tbody>
             </table>
           </div>
-          <canvas id="chartRekap" class="chart" width="900" height="270"></canvas>
+          <canvas id="chartRekap" class="chart" width="840" height="205" style="max-height:205px;"></canvas>
         </div>
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
@@ -1812,22 +1812,70 @@
       await pushToCloud('save', 'admin'); setPassMsg.className='msg ok'; setPassMsg.textContent=`Password "${u}" direset.`; e.target.reset();
     });
 
+    function fmtShortRp(v) {
+      const abs = Math.abs(v || 0);
+      if (abs >= 1e9) return (v / 1e9).toFixed(1).replace('.0', '') + 'M';
+      if (abs >= 1e6) return (v / 1e6).toFixed(1).replace('.0', '') + 'jt';
+      if (abs >= 1e3) return Math.round(v / 1e3) + 'rb';
+      return String(Math.round(v || 0));
+    }
+
     function drawBarChart(canvasId, labels, masukArr, keluarArr) {
       const c = document.getElementById(canvasId); if (!c) return;
       const ctx = c.getContext('2d'), W = c.width, H = c.height;
       ctx.clearRect(0, 0, W, H);
-      const padL=75, padR=20, padT=30, padB=55, plotW=W-padL-padR, plotH=H-padT-padB;
-      const maxVal = Math.max(1, ...masukArr, ...keluarArr);
-      ctx.strokeStyle='#e2e8f0'; ctx.fillStyle='#64748b'; ctx.font='11px sans-serif';
-      for (let i=0;i<=4;i++){ const y=padT+plotH-(plotH*i/4); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke(); ctx.fillText(Math.round(maxVal*i/4).toLocaleString('id-ID'),6,y+4); }
-      ctx.fillStyle='#1e3a5f'; ctx.fillRect(padL,8,12,12); ctx.fillStyle='#0f172a'; ctx.fillText('Penerimaan',padL+17,18);
-      ctx.fillStyle='#dc2626'; ctx.fillRect(padL+105,8,12,12); ctx.fillStyle='#0f172a'; ctx.fillText('Pengeluaran',padL+122,18);
-      const groupW = plotW/Math.max(1,labels.length), barW = Math.min(34,groupW*0.32);
-      labels.forEach((lbl,idx)=>{
-        const cx=padL+idx*groupW+groupW/2, hM=(masukArr[idx]/maxVal)*plotH, hK=(keluarArr[idx]/maxVal)*plotH;
-        ctx.fillStyle='#1e3a5f'; ctx.fillRect(cx-barW-2,padT+plotH-hM,barW,hM);
-        ctx.fillStyle='#dc2626'; ctx.fillRect(cx+2,padT+plotH-hK,barW,hK);
-        ctx.fillStyle='#0f172a'; ctx.fillText(lbl.length>15?lbl.slice(0,15)+'…':lbl, cx-Math.min(groupW*0.45,48), padT+plotH+18);
+      const padL = 62, padR = 16, padT = 36, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      const rawMax = Math.max(1, ...masukArr, ...keluarArr);
+      const maxVal = rawMax * 1.18; // beri ruang atas supaya angka di atas batang tidak terpotong
+
+      ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + plotH - (plotH * i / 4);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(fmtShortRp(maxVal * i / 4), padL - 6, y + 3);
+      }
+
+      // Legend ringkas di kiri atas
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1e3a5f'; ctx.fillRect(padL, 8, 10, 10);
+      ctx.fillStyle = '#0f172a'; ctx.font = '10.5px sans-serif'; ctx.fillText('Penerimaan', padL + 14, 17);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(padL + 90, 8, 10, 10);
+      ctx.fillStyle = '#0f172a'; ctx.fillText('Pengeluaran', padL + 104, 17);
+
+      const groupW = plotW / Math.max(1, labels.length);
+      const barW = Math.min(28, groupW * 0.30);
+
+      labels.forEach((lbl, idx) => {
+        const cx = padL + idx * groupW + groupW / 2;
+        const valM = masukArr[idx] || 0;
+        const valK = keluarArr[idx] || 0;
+        const hM = (valM / maxVal) * plotH;
+        const hK = (valK / maxVal) * plotH;
+
+        // Batang Penerimaan
+        ctx.fillStyle = '#1e3a5f';
+        ctx.fillRect(cx - barW - 2, padT + plotH - hM, barW, hM);
+        // Batang Pengeluaran
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(cx + 2, padT + plotH - hK, barW, hK);
+
+        // Angka langsung di atas masing-masing batang (jika > 0)
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        if (valM > 0) {
+          ctx.fillStyle = '#1e3a5f';
+          ctx.fillText(fmtShortRp(valM), cx - barW / 2 - 2, padT + plotH - hM - 4);
+        }
+        if (valK > 0) {
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillText(fmtShortRp(valK), cx + barW / 2 + 2, padT + plotH - hK - 4);
+        }
+
+        // Label sumbu X
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(lbl.length > 14 ? lbl.slice(0, 14) + '…' : lbl, cx, padT + plotH + 16);
       });
     }
 
