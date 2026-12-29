@@ -948,11 +948,11 @@
         <div class="pdf-sign">
           <div class="pdf-sign-col">
             <div class="pdf-sign-label">Dilaporkan oleh,<br/><strong>Bendahara</strong></div>
-            <div class="pdf-sig-line">&nbsp;</div>
+            <div class="pdf-sig-line">Asep Andri, S.T.</div>
           </div>
           <div class="pdf-sign-col">
-            <div class="pdf-sign-label">Diketahui &amp; Disetujui oleh,<br/><strong>Ketua</strong></div>
-            <div class="pdf-sig-line">&nbsp;</div>
+            <div class="pdf-sign-label">Diketahui &amp; Disetujui oleh,<br/><strong>Ketua RW</strong></div>
+            <div class="pdf-sig-line">Mahmud Safrudin, S.H.</div>
           </div>
         </div>
       </div>
@@ -2288,11 +2288,41 @@
       const tglCetak = `${fmtTanggalIndo(now)} (${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB)`;
       const aoa = [[p.nama || ''], [p.alamat || ''], [title.toUpperCase()], [subtitle ? `${subtitle}  |  Tanggal Cetak: ${tglCetak}` : `Tanggal Cetak: ${tglCetak}`], [], headers, ...rows];
       if (totalRow && totalRow.length) aoa.push(totalRow);
-      const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+      // Tambahan blok tanda tangan di Excel
+      const sigStartR = aoa.length + 2;
       const lastCol = Math.max(0, headers.length - 1);
+      const midCol = Math.floor(lastCol / 2);
+      const leftLabelCol = Math.min(1, lastCol);
+      const rightLabelCol = Math.max(leftLabelCol + 1, midCol + 1);
+      const rowBlank = () => Array(headers.length).fill('');
+      const rDate = rowBlank(); rDate[Math.min(rightLabelCol, lastCol)] = fmtTanggalIndo(now);
+      const rRole1 = rowBlank(); rRole1[leftLabelCol] = 'Dilaporkan oleh,'; rRole1[Math.min(rightLabelCol, lastCol)] = 'Diketahui & Disetujui oleh,';
+      const rRole2 = rowBlank(); rRole2[leftLabelCol] = 'Bendahara'; rRole2[Math.min(rightLabelCol, lastCol)] = 'Ketua RW';
+      const rName = rowBlank(); rName[leftLabelCol] = 'Asep Andri, S.T.'; rName[Math.min(rightLabelCol, lastCol)] = 'Mahmud Safrudin, S.H.';
+      aoa.push(rowBlank(), rowBlank(), rDate, rRole1, rRole2, rowBlank(), rowBlank(), rowBlank(), rName);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } }, { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol } }, { s: { r: 2, c: 0 }, e: { r: 2, c: lastCol } }, { s: { r: 3, c: 0 }, e: { r: 3, c: lastCol } }];
       ws['!cols'] = (colWidths && colWidths.length ? colWidths : headers.map(h => Math.max(12, String(h).length + 4))).map(w => ({ wch: w }));
       styleExcelSheet(ws, headers, rows, totalRow, numCols, statusCol, signColorCols);
+
+      // Styling nama & jabatan tanda tangan di Excel
+      const setSigStyle = (r, c, bold, underline = false) => {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!ws[ref]) return;
+        ws[ref].s = {
+          font: { name: 'Calibri', sz: 10, bold, underline, color: { rgb: '0F172A' } },
+          alignment: { horizontal: 'center', vertical: 'center' }
+        };
+      };
+      setSigStyle(sigStartR, Math.min(rightLabelCol, lastCol), false);
+      setSigStyle(sigStartR + 1, leftLabelCol, false);
+      setSigStyle(sigStartR + 1, Math.min(rightLabelCol, lastCol), false);
+      setSigStyle(sigStartR + 2, leftLabelCol, true);
+      setSigStyle(sigStartR + 2, Math.min(rightLabelCol, lastCol), true);
+      setSigStyle(sigStartR + 6, leftLabelCol, true, true);
+      setSigStyle(sigStartR + 6, Math.min(rightLabelCol, lastCol), true, true);
       return ws;
     }
 
