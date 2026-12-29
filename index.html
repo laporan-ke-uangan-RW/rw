@@ -245,16 +245,12 @@
         </div>
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 style="margin:0;">Perbandingan Penerimaan &amp; Pengeluaran per Pos Anggaran (Akun BKU)</h3>
+            <h3 style="margin:0;">Ringkasan per Pos Anggaran / Folder</h3>
             <div class="actions">
               <button class="excel sm" onclick="exportExcel('dashboard')">Unduh Excel</button>
               <button class="navy sm" onclick="downloadPDF('dashboard')">Unduh PDF</button>
             </div>
           </div>
-          <canvas id="chartDashboard" class="chart" width="900" height="280"></canvas>
-        </div>
-        <div class="card">
-          <h3>Ringkasan per Pos Anggaran / Folder</h3>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Kode</th><th>Pos Anggaran / Nama Akun</th><th class="num">Jml Trx</th><th class="num">Penerimaan (Debit)</th><th class="num">Pengeluaran (Kredit)</th><th class="num">Saldo Bersih</th></tr></thead>
@@ -299,12 +295,12 @@
               <div>
                 <label>Kode Akun</label>
                 <select id="mKasKode" onchange="syncPosFromKode()">
-                  <option value="1">1 - Akun 1</option>
-                  <option value="2">2 - Akun 2</option>
-                  <option value="3">3 - Akun 3</option>
-                  <option value="4">4 - Akun 4</option>
-                  <option value="5">5 - Akun 5</option>
-                  <option value="6">6 - Akun 6</option>
+                  <option value="1">1 - Saldo Serah Terima Kas</option>
+                  <option value="2">2 - Iuran Bulanan Warga</option>
+                  <option value="3">3 - Pengelolaan Usaha RW. 11</option>
+                  <option value="4">4 - Oprasional &amp; kegiatan RW</option>
+                  <option value="5">5 - Pembayaran Kewajiban RW</option>
+                  <option value="6">6 - Cadangan Resiko Usaha RW. 11</option>
                 </select>
               </div>
               <div>
@@ -538,15 +534,16 @@
               <small id="akunSubPeriode" style="color:var(--muted);"></small>
             </div>
             <div class="actions">
-              <select id="akunCodeFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;">
-                <option value="all">Semua Akun (1 - 6)</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-              </select>
+              <div id="akunCheckGroup" class="no-print" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:4px 8px;">
+                <span style="font-size:11.5px;font-weight:700;color:var(--navy);margin-right:2px;">Pilih Akun:</span>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" id="akunChkAll" checked onchange="toggleAllAkunChk(this)" style="width:auto;margin:0;" /><b>Semua</b></label>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="akun-chk" value="1" checked onchange="onAkunChkChange()" style="width:auto;margin:0;" />1</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="akun-chk" value="2" checked onchange="onAkunChkChange()" style="width:auto;margin:0;" />2</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="akun-chk" value="3" checked onchange="onAkunChkChange()" style="width:auto;margin:0;" />3</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="akun-chk" value="4" checked onchange="onAkunChkChange()" style="width:auto;margin:0;" />4</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="akun-chk" value="5" checked onchange="onAkunChkChange()" style="width:auto;margin:0;" />5</label>
+                <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="akun-chk" value="6" checked onchange="onAkunChkChange()" style="width:auto;margin:0;" />6</label>
+              </div>
               <input type="month" id="akunMonthFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;" />
               <button type="button" class="secondary sm no-print" onclick="document.getElementById('akunMonthFilter').value=''; renderAll();">Semua Bulan</button>
               <button class="excel sm" onclick="exportExcel('akun')">Unduh Excel</button>
@@ -967,14 +964,14 @@
   <script>
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxMTcnHzM26pJKODkCopAkb10ZjP371e72nkAtkm50LkCBVrFu5k7IAmN_frutglZdm/exec';
 
-    // Nama akun / pos anggaran dikosongkan agar diisi manual sesuai kebutuhan
+    // Nama akun / pos anggaran otomatis terisi sesuai kode 1-6 (tanpa angka di depannya)
     const AKUN_MAP = {
-      '1': '',
-      '2': '',
-      '3': '',
-      '4': '',
-      '5': '',
-      '6': ''
+      '1': 'Saldo Serah Terima Kas',
+      '2': 'Iuran Bulanan Warga',
+      '3': 'Pengelolaan Usaha RW. 11',
+      '4': 'Oprasional & kegiatan RW',
+      '5': 'Pembayaran Kewajiban RW',
+      '6': 'Cadangan Resiko Usaha RW. 11'
     };
 
     // Nama folder tetap dipertahankan
@@ -1460,7 +1457,11 @@
 
     function syncPosFromKode() {
       const kode = document.getElementById('mKasKode').value;
-      if (AKUN_MAP[kode]) document.getElementById('mKasKategori').value = AKUN_MAP[kode];
+      const opt = document.querySelector(`#mKasKode option[value="${kode}"]`);
+      const labelFromSelect = opt ? opt.textContent.replace(/^\d+\s*-\s*/, '').trim() : '';
+      const mapped = (AKUN_MAP[kode] || labelFromSelect || ('Akun ' + kode)).trim();
+      const posInput = document.getElementById('mKasKategori');
+      if (posInput) posInput.value = mapped;
       if (['1', '2', '3'].includes(kode)) document.getElementById('mKasJenis').value = 'masuk';
       else if (['4', '5', '6'].includes(kode)) document.getElementById('mKasJenis').value = 'keluar';
     }
@@ -1830,6 +1831,24 @@
       });
     }
 
+    function getSelectedAkunCodes() {
+      const chks = Array.from(document.querySelectorAll('.akun-chk'));
+      if (!chks.length) return ['1','2','3','4','5','6'];
+      return chks.filter(c => c.checked).map(c => c.value);
+    }
+
+    function toggleAllAkunChk(master) {
+      document.querySelectorAll('.akun-chk').forEach(c => { c.checked = master.checked; });
+      renderAll();
+    }
+
+    function onAkunChkChange() {
+      const chks = Array.from(document.querySelectorAll('.akun-chk'));
+      const allChk = document.getElementById('akunChkAll');
+      if (allChk) allChk.checked = chks.length > 0 && chks.every(c => c.checked);
+      renderAll();
+    }
+
     function renderAll() {
       const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
       const isAdmin = sess?.role === 'admin';
@@ -2067,10 +2086,12 @@
         return `<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="center"><b>${x.kode||'-'}</b></td><td>${x.kategori}</td><td>${x.ket}</td><td class="num masuk">${deb?fmtRp(deb):'-'}</td><td class="num keluar">${kre?fmtRp(kre):'-'}</td><td class="num"><b>${fmtRp(runSaldo)}</b></td>${actCell('kas',x.id)}</tr>`;
       }).join('') + `<tr class="total-row"><td colspan="6">TOTAL MUTASI &amp; SALDO AKHIR KAS</td><td class="num masuk">${fmtRp(totM)}</td><td class="num keluar">${fmtRp(totK)}</td><td class="num">${fmtRp(runSaldo)}</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
 
-      const akunCode = document.getElementById('akunCodeFilter')?.value || 'all';
+      const selectedAkun = getSelectedAkunCodes();
+      const isAllAkun = selectedAkun.length === 6;
+      const akunLabelText = selectedAkun.length === 0 ? 'Tidak ada akun dipilih' : (isAllAkun ? 'Semua Akun (1 - 6)' : 'Akun ' + selectedAkun.join(', '));
       const akunMonth = document.getElementById('akunMonthFilter')?.value || '';
       const akunFiltered = kas.filter(x => {
-        const matchCode = akunCode === 'all' || String(x.kode || '') === akunCode;
+        const matchCode = selectedAkun.includes(String(x.kode || ''));
         const matchMonth = !akunMonth || (x.tgl || '').startsWith(akunMonth);
         return matchCode && matchMonth;
       });
@@ -2085,14 +2106,14 @@
             const kre = x.jenis === 'keluar' ? x.nominal : 0;
             akTotM += deb; akTotK += kre; akSaldo += (deb - kre);
             return `<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="center"><b>${x.kode||'-'}</b></td><td>${x.kategori}</td><td>${x.ket}</td><td class="num masuk">${deb?fmtRp(deb):'-'}</td><td class="num keluar">${kre?fmtRp(kre):'-'}</td><td class="num"><b>${fmtRp(akSaldo)}</b></td>${actCell('kas',x.id)}</tr>`;
-          }).join('') + `<tr class="total-row"><td colspan="6">TOTAL MUTASI &amp; SALDO (${akunCode === 'all' ? 'SEMUA AKUN' : 'AKUN ' + akunCode})</td><td class="num masuk">${fmtRp(akTotM)}</td><td class="num keluar">${fmtRp(akTotK)}</td><td class="num">${fmtRp(akSaldo)}</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
+          }).join('') + `<tr class="total-row"><td colspan="6">TOTAL MUTASI &amp; SALDO (${akunLabelText.toUpperCase()})</td><td class="num masuk">${fmtRp(akTotM)}</td><td class="num keluar">${fmtRp(akTotK)}</td><td class="num">${fmtRp(akSaldo)}</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
         }
       }
       if (document.getElementById('akunKpiMasuk')) document.getElementById('akunKpiMasuk').textContent = fmtRp(akTotM);
       if (document.getElementById('akunKpiKeluar')) document.getElementById('akunKpiKeluar').textContent = fmtRp(akTotK);
       if (document.getElementById('akunKpiSaldo')) document.getElementById('akunKpiSaldo').textContent = fmtRp(akTotM - akTotK);
       if (document.getElementById('akunKpiCount')) document.getElementById('akunKpiCount').textContent = akunFiltered.length;
-      if (document.getElementById('akunSubPeriode')) document.getElementById('akunSubPeriode').textContent = `Akun: ${akunCode === 'all' ? 'Semua Akun (1-6)' : akunCode + (AKUN_MAP[akunCode] ? ' - ' + AKUN_MAP[akunCode] : '')} | Periode: ${akunMonth || 'Semua Bulan'}`;
+      if (document.getElementById('akunSubPeriode')) document.getElementById('akunSubPeriode').textContent = `Akun: ${akunLabelText} | Periode: ${akunMonth || 'Semua Bulan'}`;
 
       kpiMasuk.textContent = fmtRp(totM);
       kpiKeluar.textContent = fmtRp(totK);
@@ -2130,7 +2151,6 @@
         return `<tr><td class="center"><b>${r.code}</b></td><td>${r.name}</td>${r.months.map(v=>`<td class="num">${v?fmtRp(v):'-'}</td>`).join('')}<td class="num"><b>${fmtRp(rowTot)}</b></td></tr>`;
       }).join('');
 
-      drawBarChart('chartDashboard', rowsSummary.map(r=>r.name), rowsSummary.map(r=>r.m), rowsSummary.map(r=>r.k));
       drawBarChart('chartRekap', rowsSummary.map(r=>'Akun '+r.code), rowsSummary.map(r=>r.m), rowsSummary.map(r=>r.k));
     }
 
@@ -2149,9 +2169,9 @@
       pane.querySelectorAll('canvas').forEach((sc,idx)=>{ const dst=clone.querySelectorAll('canvas')[idx]; if(dst){ const img=document.createElement('img'); img.src=sc.toDataURL('image/png'); img.className='pdf-chart-img'; img.style.width='100%'; img.style.maxHeight=fitOnePage?'155px':'250px'; img.style.objectFit='contain'; dst.replaceWith(img);} });
       let docTitle = `LAPORAN: ${(f[tabName]||tabName).toUpperCase()}`;
       if (tabName === 'akun') {
-        const akCode = document.getElementById('akunCodeFilter')?.value || 'all';
+        const selAk = getSelectedAkunCodes();
         const akMonth = document.getElementById('akunMonthFilter')?.value || '';
-        const akLabel = akCode === 'all' ? 'SEMUA AKUN' : `${akCode}${AKUN_MAP[akCode] ? ' - ' + AKUN_MAP[akCode].toUpperCase() : ''}`;
+        const akLabel = selAk.length === 6 ? 'SEMUA AKUN (1-6)' : (selAk.length === 0 ? 'TIDAK ADA AKUN' : 'AKUN ' + selAk.join(', '));
         docTitle = `TRANSAKSI PER AKUN: ${akLabel} (${akMonth || 'SEMUA BULAN'})`;
       }
       pdfDocTitle.textContent = docTitle;
