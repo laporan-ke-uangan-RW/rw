@@ -965,7 +965,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const DEFAULT_SYNC_URL = '';
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxMTcnHzM26pJKODkCopAkb10ZjP371e72nkAtkm50LkCBVrFu5k7IAmN_frutglZdm/exec';
 
     // Nama akun / pos anggaran dikosongkan agar diisi manual sesuai kebutuhan
     const AKUN_MAP = {
@@ -1205,11 +1205,11 @@
         const res = await fetch(url + '?action=load&t=' + Date.now(), { cache: 'no-store', redirect: 'follow' });
         const json = await res.json();
         const remote = json?.payload || json;
-        if (!remote) {
+        if (!remote || (!remote.folders && !remote.profile)) {
           const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
-          await pushToCloud('seed_if_empty', sess?.user || 'init');
+          await pushToCloud('seed_if_empty', sess?.user || 'auto_init');
           if (pill) { pill.textContent = 'Live Sync'; pill.className = 'sync-pill live'; }
-          if (notify) showToast('Data awal dikirim ke Google Sheet.');
+          if (notify) showToast('Folder & data awal berhasil dibuat di Google Sheet.');
           return;
         }
         const remoteSig = snapshotSig(remote);
@@ -2263,7 +2263,7 @@
       pullFromCloud(false);
     }
 
-    seedSampleIfEmpty(); applyBrandAndFolders(); setupPwaInstall(); initApp();
+    seedSampleIfEmpty(); applyBrandAndFolders(); setupPwaInstall(); initApp(); pullFromCloud(false);
   </script>
 </body>
 </html>
