@@ -817,6 +817,7 @@
               <div style="margin-bottom:10px;"><label>Nama Sistem / RT / RW</label><input id="setNama" required /></div>
               <div style="margin-bottom:10px;"><label>Alamat Lengkap</label><textarea id="setAlamat" rows="2"></textarea></div>
               <div style="margin-bottom:10px;"><label>URL Google Apps Script (Real-Time)</label><input id="setSyncUrl" placeholder="Kosongkan atau isi URL Google Sheet / Apps Script baru" /></div>
+              <div style="margin-bottom:10px;"><label>PIN Keamanan Tulis (Apps Script, Opsional)</label><input id="setWritePin" type="password" autocomplete="off" placeholder="Kosongkan jika REQUIRE_PIN = false" /><small style="color:var(--muted);display:block;margin-top:3px;">Tersimpan sementara di sesi browser (otomatis terhapus saat tab ditutup).</small></div>
               <div style="margin-bottom:12px;"><label>Upload Logo (Disimpan Lokal / Cloud Baru)</label><input type="file" id="setLogoFile" accept="image/*" /></div>
               <button type="submit">Simpan Identitas &amp; Sync</button>
               <div id="setProfileMsg" class="msg ok"></div>
@@ -1173,6 +1174,16 @@
       if (notify) showToast('Data tersinkronisasi.');
     }
 
+    function getWritePin() {
+      return sessionStorage.getItem('rw_write_pin') || '';
+    }
+
+    function setWritePin(pin) {
+      const clean = (pin || '').trim();
+      if (clean) sessionStorage.setItem('rw_write_pin', clean);
+      else sessionStorage.removeItem('rw_write_pin');
+    }
+
     async function pushToCloud(action = 'save', actor = 'web') {
       const ts = Date.now();
       localStorage.setItem(KEYS.updatedAt, String(ts));
@@ -1183,7 +1194,13 @@
       const pill = document.getElementById('syncStatus');
       if (!url) { if (pill) { pill.textContent = 'Terputus (Lokal)'; pill.className = 'sync-pill'; } return; }
       try {
-        await fetch(url, { method: 'POST', mode: 'no-cors', cache: 'no-store', redirect: 'follow', body: JSON.stringify({ action, force: true, actor, payload: snap }) });
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          cache: 'no-store',
+          redirect: 'follow',
+          body: JSON.stringify({ action, force: true, actor, pin: getWritePin(), payload: snap })
+        });
         if (pill) { pill.textContent = 'Live Sync'; pill.className = 'sync-pill live'; }
       } catch {
         if (pill) { pill.textContent = 'Sync Gagal'; pill.className = 'sync-pill err'; }
@@ -1230,6 +1247,8 @@
       if (active !== document.getElementById('setNama')) document.getElementById('setNama').value = p.nama || '';
       if (active !== document.getElementById('setAlamat')) document.getElementById('setAlamat').value = p.alamat || '';
       if (active !== document.getElementById('setSyncUrl')) document.getElementById('setSyncUrl').value = getSyncUrl();
+      const pinEl = document.getElementById('setWritePin');
+      if (pinEl && active !== pinEl) pinEl.value = getWritePin();
 
       const f = getFolders();
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => { if (f[btn.dataset.tab]) btn.textContent = f[btn.dataset.tab]; });
@@ -1258,6 +1277,7 @@
 
     function logout() {
       sessionStorage.removeItem(KEYS.session);
+      setWritePin('');
       document.getElementById('password').value = '';
       document.getElementById('appView').classList.add('hidden');
       document.getElementById('loginView').classList.remove('hidden');
@@ -1776,6 +1796,7 @@
     document.getElementById('setProfileForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       localStorage.setItem(KEYS.syncUrl, (document.getElementById('setSyncUrl').value || '').trim());
+      setWritePin(document.getElementById('setWritePin')?.value || '');
       const cur = getProfile();
       cur.nama = document.getElementById('setNama').value.trim();
       cur.alamat = document.getElementById('setAlamat').value.trim();
@@ -2361,7 +2382,7 @@
       pullFromCloud(false);
     }
 
-    seedSampleIfEmpty(); applyBrandAndFolders(); setupPwaInstall(); initApp(); pullFromCloud(false);
+    seedSampleIfEmpty(); applyBrandAndFolders(); setupPwaInstall(); initApp();
   </script>
 </body>
 </html>
